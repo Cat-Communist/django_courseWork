@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onBeforeMount } from 'vue'
+import Cookies from 'js-cookie';
 import axios from 'axios';
 
 const subscriptionList = ref([]);
@@ -11,6 +12,7 @@ async function fetchSubscriptions() {
 
 onBeforeMount(async () => {
     fetchSubscriptions();
+    axios.defaults.headers.common['X-CSRFToken'] = Cookies.get('csrftoken');
 })
 
 const subscriptionToAdd = ref([]);
@@ -18,6 +20,11 @@ async function onCreateClick() {
     await axios.post('/api/subscriptions/', {
         ...subscriptionToAdd.value
     })
+    await fetchSubscriptions();
+}
+
+async function onRemoveClick(subscription) {
+    await axios.delete(`/api/subscriptions/${subscription.id}/`);
     await fetchSubscriptions();
 }
 </script>
@@ -37,7 +44,7 @@ async function onCreateClick() {
                     data-bs-target="#editMovieModal">
                     <i class="bi bi-pen-fill"></i>
                 </button>
-                <button class="btn btn-danger m-2">
+                <button class="btn btn-danger m-2" @click="onRemoveClick(item)">
                     <i class="bi bi-x"></i>
                 </button>
             </div>
@@ -55,7 +62,7 @@ async function onCreateClick() {
                 </div>
                 <div class="col-auto">
                     <div class="form-floating">
-                        <input type="number" class="form-control" v-model="subscriptionToAdd.price" required/>
+                        <input type="text" class="form-control" v-model="subscriptionToAdd.price" required/>
                         <label for="floatingInput">Стоимость</label>
                     </div>
                 </div>
