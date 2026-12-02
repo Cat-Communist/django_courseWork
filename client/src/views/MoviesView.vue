@@ -7,7 +7,6 @@ const movieList = ref([]);
 const categoryList = ref([])
 async function fetchMovies() {
     const r = await axios.get("/api/movies/");
-    // console.log(r.data);
     movieList.value = r.data;
 }
 
@@ -76,18 +75,16 @@ async function onUpdateMovie() {
             </div>
 
             <b>Добавление фильма</b> <br>
-            <!-- ТУТ ПОДКЛЮЧИЛ обработчик отправки формы -->
+            <!-- обработчик отправки формы -->
             <form @submit.prevent.stop="onMovieToAdd">
                 <div class="row">
                     <div class="col">
                         <div class="form-floating">
-                            <!-- ТУТ ПОДКЛЮЧИЛ movieToAdd.name -->
-                            <input type="text" class="form-control" v-model="movieToAdd.title" required />
+                            <input type="text" class="form-control" v-model="movieToAdd.title" required/>
                             <label for="floatingInput">Название</label>
                         </div>
                     </div>
                     <div class="col-auto">
-                        <!-- А ТУТ ПОДКЛЮЧИЛ К select -->
                         <div class="form-floating">
                             <select class="form-select" v-model="movieToAdd.category" required>
                                 <option :value="c.id" v-for="c in categoryList">{{ c.title }}</option>
