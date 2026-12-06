@@ -4,17 +4,6 @@ from django.db import models
 
 # Create your models here.
 
-# class SubscriptionType(models.Model):
-#     title = models.TextField(null=True, blank=False, verbose_name="Название")
-#     duration = models.IntegerField(null=True, verbose_name="Длительность (дней)")
-    
-#     def __str__(self) -> str:
-#         return self.title
-
-#     class Meta:
-#         verbose_name = "Вид подписки"
-#         verbose_name_plural = "Виды подписки"
-
 class Movie(models.Model):
     title = models.TextField(null=True, verbose_name="Название")
     duration = models.DurationField(null=True, verbose_name="Длительность")
@@ -29,8 +18,8 @@ class Movie(models.Model):
         verbose_name_plural = "Фильмы"
 
 class Category2Movie(models.Model):
-    movie = models.ForeignKey("Movie", on_delete=models.CASCADE, null=True, verbose_name="Фильм")
-    category = models.ForeignKey("Category", on_delete=models.CASCADE, null=True, verbose_name="Категория подписки")
+    movie = models.ForeignKey("Movie", on_delete=models.CASCADE, null=True, verbose_name="Фильм", related_name="categories")
+    category = models.ForeignKey("Category", on_delete=models.CASCADE, null=True, verbose_name="Категория подписки", related_name="movies")
 
     def __str__(self) -> str:
         return self.movie.__str__() + ": " + self.category.__str__()

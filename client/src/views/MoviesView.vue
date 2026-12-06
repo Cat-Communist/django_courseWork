@@ -2,32 +2,56 @@
 import { computed, ref, onBeforeMount } from 'vue'
 import axios from 'axios'
 import Cookies from 'js-cookie'
+import _ from 'lodash'
 
 const movieList = ref([]);
-const categoryList = ref([])
 async function fetchMovies() {
     const r = await axios.get("/api/movies/");
     movieList.value = r.data;
 }
 
+const categoryList = ref([]);
 async function fetchCategories() {
     const r = await axios.get("/api/categories/");
     categoryList.value = r.data;
-    console.log(r.data)
 }
+const categoryById = computed(() => {
+    return _.keyBy(categoryList.value, x => x.id);
+})
+
+const movieCats = ref([]);
+async function fetchMovieCats() {
+    const r = await axios.get("/api/movie-categories/");
+    movieCats.value = _.groupBy(r.data, x => x.movie);
+}
+
 
 onBeforeMount(async () => {
     await fetchMovies();
     await fetchCategories();
+    await fetchMovieCats();
     axios.defaults.headers.common['X-CSRFToken'] = Cookies.get('csrftoken');
 })
 
 const movieToAdd = ref([]);
+const selectCategoryIds = ref([]);
 async function onMovieToAdd() {
-    await axios.post("/api/movies/", {
+    const movie = await axios.post("/api/movies/", {
         ...movieToAdd.value,
     });
+
+    var requests = [];
+    for (let cat of selectCategoryIds.value) {
+        requests.push(
+            axios.post("/api/movie-categories/", {
+                movie: movie.data.id,
+                category: cat
+            })
+        )
+    }
+    await Promise.all(requests);
     await fetchMovies();
+    await fetchMovieCats();
 }
 
 async function onRemoveClick(movie) {
@@ -36,15 +60,41 @@ async function onRemoveClick(movie) {
 }
 
 const movieToEdit = ref([]);
+const checkedCategories = ref([]);
+const categoriesToEdit = ref([]);
 async function onMovieEditClick(movie) {
     movieToEdit.value = { ...movie };
+    categoriesToEdit.value = movieCats.value[movie.id];
+    checkedCategories.value = categoriesToEdit.value.map(x => x.category);
 }
 
 async function onUpdateMovie() {
     await axios.put(`/api/movies/${movieToEdit.value.id}/`, {
         ...movieToEdit.value
     });
+
+    const oldLinks = categoriesToEdit.value;
+    const oldCatIds = oldLinks.map(link => link.category);
+    const newCatIds = checkedCategories.value;
+
+    const idsToDelete = oldCatIds.filter(id => !newCatIds.includes(id));
+    const idsToAdd = newCatIds.filter(id => !oldCatIds.includes(id));
+
+    const deleteRequests = oldLinks
+        .filter(link => idsToDelete.includes(link.category))
+        .map(link => axios.delete(`/api/movie-categories/${link.id}/`));
+
+    const addRequests = idsToAdd.map(catId =>
+        axios.post("/api/movie-categories/", {
+            movie: movieToEdit.value.id,
+            category: catId
+        })
+    );
+
+    await Promise.all([...deleteRequests, ...addRequests]);
+
     await fetchMovies();
+    await fetchMovieCats();
 }
 
 </script>
@@ -53,22 +103,27 @@ async function onUpdateMovie() {
     <div class="container-fluid">
         <div class="p-2">
             <h3>Работа с бэкендом</h3>
-
             <b>Список фильмов:</b> <br>
-            <div v-for="item in movieList" class="movie-item">
+            <div v-for="movie in movieList" class="movie-item">
                 <div>
-                    <b>{{ item.title }}</b> <br>
+                    <b>{{ movie.title }}</b> <br>
                     <div class="subtitle">
-                        <b>Описание:</b> {{ item.description }} <br>
-                        <b>Длительность: </b> {{ item.duration }}
+                        <b>Постер: </b> <br>
+                        <img v-bind:src="movie.poster" height="100px" alt="no_image"> <br>
+                        <b>Описание: </b> {{ movie.description }} <br>
+                        <b>Длительность: </b> {{ movie.duration }} <br>
+                        <b>Категории подписки: </b>
+                        <div v-for="movieCat in movieCats[movie.id]">
+                            {{ categoryById[movieCat.category].title }}
+                        </div>
                     </div>
                 </div>
                 <div class="buttons">
-                    <button class="btn btn-primary m-1" @click="onMovieEditClick(item)" data-bs-toggle="modal"
+                    <button class="btn btn-primary m-1" @click="onMovieEditClick(movie)" data-bs-toggle="modal"
                         data-bs-target="#editMovieModal">
                         <i class="bi bi-pen-fill"></i>
                     </button>
-                    <button class="btn btn-danger m-2" @click="onRemoveClick(item)">
+                    <button class="btn btn-danger m-2" @click="onRemoveClick(movie)">
                         <i class="bi bi-x"></i>
                     </button>
                 </div>
@@ -76,23 +131,43 @@ async function onUpdateMovie() {
 
             <b>Добавление фильма</b> <br>
             <!-- обработчик отправки формы -->
-            <form @submit.prevent.stop="onMovieToAdd">
+            <form @submit.prevent.stop="onMovieToAdd" class="container-fluid py-2 border rounded">
                 <div class="row">
                     <div class="col">
                         <div class="form-floating">
-                            <input type="text" class="form-control" v-model="movieToAdd.title" required/>
+                            <input type="text" class="form-control" placeholder="" v-model="movieToAdd.title" required
+                                id="floatingInput" />
                             <label for="floatingInput">Название</label>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" placeholder="" v-model="movieToAdd.description"
+                                required />
+                            <label for="floatingInput">Описание</label>
                         </div>
                     </div>
                     <div class="col-auto">
                         <div class="form-floating">
-                            <select class="form-select" v-model="movieToAdd.category" required>
-                                <option :value="c.id" v-for="c in categoryList">{{ c.title }}</option>
-                            </select>
-                            <label for="floatingInput">Категория</label>
+                            <input type="text" class="form-control" placeholder="" v-model="movieToAdd.duration"
+                                required />
+                            <label>Длительность</label>
                         </div>
                     </div>
-                    <div class="col-auto">
+                </div>
+                <div class="row mt-2">
+                    <div class="col">
+                        <div class="form-check">
+                            <div v-for="category in categoryList" :key="category.id">
+                                <input class="form-check-input" type="checkbox" :value="category.id"
+                                    v-model="selectCategoryIds">
+                                <label class="form-check-label">
+                                    {{ category.title }}
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-auto align-self-end">
                         <button class="btn btn-primary">
                             Добавить
                         </button>
@@ -113,14 +188,36 @@ async function onUpdateMovie() {
                             <div class="row">
                                 <div class="col">
                                     <div class="form-floating">
-                                        <input type="text" class="form-control" v-model="movieToEdit.title" />
+                                        <input type="text" class="form-control" placeholder=""
+                                            v-model="movieToEdit.title" />
                                         <label for="floatingInput">Название</label>
                                     </div>
                                 </div>
                                 <div class="col">
                                     <div class="form-floating">
-                                        <input type="text" class="form-control" v-model="movieToEdit.description" />
+                                        <input type="text" class="form-control" placeholder=""
+                                            v-model="movieToEdit.description" />
                                         <label for="floatingInput">Описание</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" placeholder=""
+                                            v-model="movieToEdit.duration" required />
+                                        <label>Длительность</label>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <div class="form-check">
+                                        <div v-for="category in categoryList" :key="category.id">
+                                            <input class="form-check-input" type="checkbox" :value="category.id"
+                                                v-model="checkedCategories">
+                                            <label class="form-check-label">
+                                                {{ category.title }}
+                                            </label>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -158,7 +255,7 @@ async function onUpdateMovie() {
 
 .subtitle {
     font-size: small;
-    font-weight: 500;
+    font-weight: light;
     color: gray;
 }
 </style>

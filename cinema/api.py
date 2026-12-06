@@ -21,13 +21,14 @@ class MovieViewset(
     mixins.DestroyModelMixin,
     GenericViewSet
 ):
-    queryset = Movie.objects.all()
+    queryset = Movie.objects.prefetch_related("categories__category").all()
     serializer_class = MovieSerializer
 
 class Category2MovieViewset(
     mixins.ListModelMixin, 
     mixins.RetrieveModelMixin,
     mixins.CreateModelMixin,
+    mixins.DestroyModelMixin,
     GenericViewSet
 ):
     queryset = Category2Movie.objects.all()

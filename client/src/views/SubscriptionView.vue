@@ -36,7 +36,7 @@ async function onRemoveClick(subscription) {
                 <b>{{ item.title }}</b> <br>
                 <div class="subtitle">
                     <b>Стоимость:</b> {{ item.price }} <br>
-                    <b>Длительность: </b> {{ item.duration }}
+                    <b>Длительность: </b> {{ item.duration }} дней
                 </div>
             </div>
             <div class="buttons">
@@ -89,7 +89,7 @@ async function onRemoveClick(subscription) {
 
 .subtitle {
     font-size: small;
-    font-weight: 500;
+    font-weight: light;
     color: gray;
 }
 
