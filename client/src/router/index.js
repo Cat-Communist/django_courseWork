@@ -1,3 +1,4 @@
+import CategoriesView from '@/views/CategoriesView.vue'
 import MoviesView from '@/views/MoviesView.vue'
 import SubscriptionView from '@/views/SubscriptionView.vue'
 import { createRouter, createWebHistory } from 'vue-router'
@@ -14,6 +15,11 @@ const router = createRouter({
       path: "/subscriptions",
       name: "SubscriptionsView",
       component: SubscriptionView
+    },
+    {
+      path: "/categories",
+      name: "CategoriesView",
+      component: CategoriesView
     }
   ],
 })

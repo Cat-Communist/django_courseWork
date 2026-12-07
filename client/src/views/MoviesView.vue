@@ -25,7 +25,6 @@ async function fetchMovieCats() {
     movieCats.value = _.groupBy(r.data, x => x.movie);
 }
 
-
 onBeforeMount(async () => {
     await fetchMovies();
     await fetchCategories();
@@ -40,15 +39,12 @@ async function onMovieToAdd() {
         ...movieToAdd.value,
     });
 
-    var requests = [];
-    for (let cat of selectCategoryIds.value) {
-        requests.push(
-            axios.post("/api/movie-categories/", {
-                movie: movie.data.id,
-                category: cat
-            })
-        )
-    }
+    const requests = selectCategoryIds.value.map(cat => {
+        axios.post("/api/movie-categories/", {
+            movie: movie.data.id,
+            category: cat
+        })
+    })
     await Promise.all(requests);
     await fetchMovies();
     await fetchMovieCats();
@@ -100,137 +96,133 @@ async function onUpdateMovie() {
 </script>
 
 <template>
-    <div class="container-fluid">
-        <div class="p-2">
-            <h3>Работа с бэкендом</h3>
-            <b>Список фильмов:</b> <br>
-            <div v-for="movie in movieList" class="movie-item">
-                <div>
-                    <b>{{ movie.title }}</b> <br>
-                    <div class="subtitle">
-                        <b>Постер: </b> <br>
-                        <img v-bind:src="movie.poster" height="100px" alt="no_image"> <br>
-                        <b>Описание: </b> {{ movie.description }} <br>
-                        <b>Длительность: </b> {{ movie.duration }} <br>
-                        <b>Категории подписки: </b>
-                        <div v-for="movieCat in movieCats[movie.id]">
-                            {{ categoryById[movieCat.category].title }}
+    <div class="container-fluid p-2">
+        <h3>Работа с бэкендом</h3>
+        <b>Список фильмов:</b> <br>
+        <div v-for="movie in movieList" class="movie-item">
+            <div>
+                <b>{{ movie.title }}</b> <br>
+                <div class="subtitle">
+                    <b>Постер: </b> <br>
+                    <img v-bind:src="movie.poster" height="100px" alt="poster"> <br>
+                    <b>Описание: </b> {{ movie.description }} <br>
+                    <b>Длительность: </b> {{ movie.duration }} <br>
+                    <b>Категории подписки: </b>
+                    <div v-for="movieCat in movieCats[movie.id]">
+                        {{ categoryById[movieCat.category].title }}
+                    </div>
+                </div>
+            </div>
+            <div class="buttons">
+                <button class="btn btn-primary m-1" @click="onMovieEditClick(movie)" data-bs-toggle="modal"
+                    data-bs-target="#editMovieModal">
+                    <i class="bi bi-pen-fill"></i>
+                </button>
+                <button class="btn btn-danger m-2" @click="onRemoveClick(movie)">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+        </div>
+
+        <b>Добавление фильма</b> <br>
+        <!-- обработчик отправки формы -->
+        <form @submit.prevent.stop="onMovieToAdd" class="container-fluid py-2 border rounded">
+            <div class="row">
+                <div class="col">
+                    <div class="form-floating">
+                        <input type="text" class="form-control" placeholder="" v-model="movieToAdd.title" required
+                            id="floatingInput" />
+                        <label for="floatingInput">Название</label>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="form-floating">
+                        <input type="text" class="form-control" placeholder="" v-model="movieToAdd.description"
+                            required />
+                        <label for="floatingInput">Описание</label>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <div class="form-floating">
+                        <input type="text" class="form-control" placeholder="" v-model="movieToAdd.duration" required />
+                        <label>Длительность</label>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col">
+                    <div class="form-check">
+                        <div v-for="category in categoryList" :key="category.id">
+                            <input class="form-check-input" type="checkbox" :value="category.id"
+                                v-model="selectCategoryIds">
+                            <label class="form-check-label">
+                                {{ category.title }}
+                            </label>
                         </div>
                     </div>
                 </div>
-                <div class="buttons">
-                    <button class="btn btn-primary m-1" @click="onMovieEditClick(movie)" data-bs-toggle="modal"
-                        data-bs-target="#editMovieModal">
-                        <i class="bi bi-pen-fill"></i>
-                    </button>
-                    <button class="btn btn-danger m-2" @click="onRemoveClick(movie)">
-                        <i class="bi bi-x"></i>
+                <div class="col-auto align-self-end">
+                    <button class="btn btn-primary">
+                        Добавить
                     </button>
                 </div>
             </div>
+        </form>
 
-            <b>Добавление фильма</b> <br>
-            <!-- обработчик отправки формы -->
-            <form @submit.prevent.stop="onMovieToAdd" class="container-fluid py-2 border rounded">
-                <div class="row">
-                    <div class="col">
-                        <div class="form-floating">
-                            <input type="text" class="form-control" placeholder="" v-model="movieToAdd.title" required
-                                id="floatingInput" />
-                            <label for="floatingInput">Название</label>
-                        </div>
+        <div class="modal fade" id="editMovieModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5" id="exampleModalLabel">
+                            Редактировать
+                        </h1>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <div class="col">
-                        <div class="form-floating">
-                            <input type="text" class="form-control" placeholder="" v-model="movieToAdd.description"
-                                required />
-                            <label for="floatingInput">Описание</label>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" placeholder=""
+                                        v-model="movieToEdit.title" />
+                                    <label for="floatingInput">Название</label>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" placeholder=""
+                                        v-model="movieToEdit.description" />
+                                    <label for="floatingInput">Описание</label>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="col-auto">
-                        <div class="form-floating">
-                            <input type="text" class="form-control" placeholder="" v-model="movieToAdd.duration"
-                                required />
-                            <label>Длительность</label>
-                        </div>
-                    </div>
-                </div>
-                <div class="row mt-2">
-                    <div class="col">
-                        <div class="form-check">
-                            <div v-for="category in categoryList" :key="category.id">
-                                <input class="form-check-input" type="checkbox" :value="category.id"
-                                    v-model="selectCategoryIds">
-                                <label class="form-check-label">
-                                    {{ category.title }}
-                                </label>
+                        <div class="row mt-2">
+                            <div class="col">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" placeholder=""
+                                        v-model="movieToEdit.duration" required />
+                                    <label>Длительность</label>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="form-check">
+                                    <div v-for="category in categoryList" :key="category.id">
+                                        <input class="form-check-input" type="checkbox" :value="category.id"
+                                            v-model="checkedCategories">
+                                        <label class="form-check-label">
+                                            {{ category.title }}
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                    <div class="col-auto align-self-end">
-                        <button class="btn btn-primary">
-                            Добавить
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            Закрыть
                         </button>
-                    </div>
-                </div>
-            </form>
-
-            <div class="modal fade" id="editMovieModal" tabindex="-1">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h1 class="modal-title fs-5" id="exampleModalLabel">
-                                Редактировать
-                            </h1>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="row">
-                                <div class="col">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" placeholder=""
-                                            v-model="movieToEdit.title" />
-                                        <label for="floatingInput">Название</label>
-                                    </div>
-                                </div>
-                                <div class="col">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" placeholder=""
-                                            v-model="movieToEdit.description" />
-                                        <label for="floatingInput">Описание</label>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row mt-2">
-                                <div class="col">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" placeholder=""
-                                            v-model="movieToEdit.duration" required />
-                                        <label>Длительность</label>
-                                    </div>
-                                </div>
-                                <div class="col">
-                                    <div class="form-check">
-                                        <div v-for="category in categoryList" :key="category.id">
-                                            <input class="form-check-input" type="checkbox" :value="category.id"
-                                                v-model="checkedCategories">
-                                            <label class="form-check-label">
-                                                {{ category.title }}
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                                Закрыть
-                            </button>
-                            <button data-bs-dismiss="modal" type="button" class="btn btn-primary"
-                                @click="onUpdateMovie">
-                                Сохранить
-                            </button>
-                        </div>
+                        <button data-bs-dismiss="modal" type="button" class="btn btn-primary" @click="onUpdateMovie">
+                            Сохранить
+                        </button>
                     </div>
                 </div>
             </div>

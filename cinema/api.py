@@ -8,6 +8,7 @@ class Subscription2UserViewset(
     mixins.ListModelMixin, 
     mixins.RetrieveModelMixin,
     mixins.CreateModelMixin,
+    mixins.DestroyModelMixin,
     GenericViewSet
 ):
     queryset = Subscription2User.objects.all()
@@ -21,7 +22,7 @@ class MovieViewset(
     mixins.DestroyModelMixin,
     GenericViewSet
 ):
-    queryset = Movie.objects.prefetch_related("categories__category").all()
+    queryset = Movie.objects.all()
     serializer_class = MovieSerializer
 
 class Category2MovieViewset(
@@ -38,6 +39,7 @@ class Sub2CatViewset(
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.CreateModelMixin,
+    mixins.DestroyModelMixin,
     GenericViewSet
 ):
     queryset = Subscription2Category.objects.all()
