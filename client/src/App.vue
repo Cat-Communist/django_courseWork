@@ -12,7 +12,7 @@
                     aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <div class="collapse navbar-collapse justify-content-between" id="navbarSupportedContent">
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
                             <router-link class="nav-link" to="/">Фильмы</router-link>
@@ -22,6 +22,16 @@
                         </li>
                         <li class="nav-item">
                             <router-link class="nav-link" to="/categories">Категории</router-link>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Пользователь
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a href="/admin" class="dropdown-item">Админ</a></li>
+                            </ul>
                         </li>
                     </ul>
                 </div>
