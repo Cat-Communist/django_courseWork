@@ -77,9 +77,9 @@
     const moviePosterUrlToEdit = ref();
     async function onMovieEditClick(movie) {
         movieToEdit.value = { ...movie };
-        categoriesToEdit.value = movieCats.value[movie.id];
-        checkedCategories.value = categoriesToEdit.value.map(x => x.category);
         moviePosterUrlToEdit.value = movie.poster;
+        categoriesToEdit.value = movieCats.value[movie.id] || [];
+        checkedCategories.value = categoriesToEdit.value.map(x => x.category);
     }
 
     async function moviePosterEditChanged() {
@@ -195,7 +195,7 @@
                     <b>{{ movie.title }}</b> <br>
                     <div class="subtitle">
                         <b>Постер: </b> <br>
-                        <div v-show="movie.poster" data-bs-toggle="modal" data-bs-target="#viewPosterModal" @click="onPosterViewClick(movie.poster)">
+                        <div class="col-auto" style="cursor: pointer; border: 1px;" v-show="movie.poster" data-bs-toggle="modal" data-bs-target="#viewPosterModal" @click="onPosterViewClick(movie.poster)">
                             <img v-bind:src="movie.poster" width="30%" alt="poster">
                         </div>
                         <b>Описание: </b> {{ movie.description }} <br>
