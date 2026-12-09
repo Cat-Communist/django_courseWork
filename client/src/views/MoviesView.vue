@@ -79,12 +79,16 @@
         categoriesToEdit.value = movieCats.value[movie.id];
         checkedCategories.value = categoriesToEdit.value.map(x => x.category);
         moviePosterUrlToEdit.value = movie.poster;
-        // console.log(moviePosterUrlToEdit.value);
     }
 
     const moviePosterUrlToEdit = ref();
     async function moviePosterEditChanged() {
         moviePosterUrlToEdit.value = URL.createObjectURL(moviePosterToEdit.value.files[0]);
+    }
+
+    const moviePosterToView = ref();
+    async function onPosterViewClick(poster) {
+        moviePosterToView.value = poster;
     }
 
     async function onUpdateMovie() {
@@ -188,7 +192,9 @@
                     <b>{{ movie.title }}</b> <br>
                     <div class="subtitle">
                         <b>Постер: </b> <br>
-                        <div v-show="movie.poster"><img v-bind:src="movie.poster" width="30%" alt="poster"></div>
+                        <div v-show="movie.poster" data-bs-toggle="modal" data-bs-target="#viewPosterModal" @click="onPosterViewClick(movie.poster)">
+                            <img v-bind:src="movie.poster" width="30%" alt="poster">
+                        </div>
                         <b>Описание: </b> {{ movie.description }} <br>
                         <b>Длительность: </b> {{ movie.duration }} <br>
                         <b>Категории подписки: </b>
@@ -243,7 +249,8 @@
                                     </div>
                                 </div>
                                 <div class="col">
-                                    <input type="file" class="form-control" ref="moviePosterToEdit" @change="moviePosterEditChanged">
+                                    <input type="file" class="form-control" ref="moviePosterToEdit"
+                                        @change="moviePosterEditChanged">
                                     <div class="d-flex justify-content-center">
                                         <img :src="moviePosterUrlToEdit" class="rounded mt-2" width="50%" />
                                     </div>
@@ -271,6 +278,19 @@
                                 @click="onUpdateMovie">
                                 Сохранить
                             </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal fade" id="viewPosterModal" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <img v-bind:src="moviePosterToView" width="100%" alt="poster">
                         </div>
                     </div>
                 </div>
