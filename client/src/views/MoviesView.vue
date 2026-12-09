@@ -74,6 +74,7 @@
     const checkedCategories = ref([]);
     const categoriesToEdit = ref([]);
     const moviePosterToEdit = ref();
+    const moviePosterUrlToEdit = ref();
     async function onMovieEditClick(movie) {
         movieToEdit.value = { ...movie };
         categoriesToEdit.value = movieCats.value[movie.id];
@@ -81,7 +82,6 @@
         moviePosterUrlToEdit.value = movie.poster;
     }
 
-    const moviePosterUrlToEdit = ref();
     async function moviePosterEditChanged() {
         moviePosterUrlToEdit.value = URL.createObjectURL(moviePosterToEdit.value.files[0]);
     }
@@ -94,17 +94,20 @@
     async function onUpdateMovie() {
         const formData = new FormData();
 
-        formData.append('poster', moviePosterToEdit.value.files[0]);
+        if (moviePosterToEdit.value.files > 0) {
+            formData.append('poster', moviePosterToEdit.value.files[0]);
+        }
 
         formData.set('title', movieToEdit.value.title);
         formData.set('description', movieToEdit.value.description);
         formData.set('duration', movieToEdit.value.duration);
 
-        await axios.put(`/api/movies/${movieToEdit.value.id}/`, formData, {
+        const r = await axios.put(`/api/movies/${movieToEdit.value.id}/`, formData, {
             headers: {
                 'Content-Type': 'multipart/form-data'
             }
         });
+        // console.log(r.data);
 
         const oldLinks = categoriesToEdit.value;
         const oldCatIds = oldLinks.map(link => link.category);
