@@ -1,5 +1,5 @@
 from django.contrib import admin
-from cinema.models import Category2Movie, Subscription, Movie, Category, Subscription2Category, Subscription2User, UserProfile
+from cinema.models import Category2Movie, Poster, Subscription, Movie, Category, Subscription2Category, Subscription2User, UserProfile
 
 # Register your models here.
 @admin.register(Subscription)
@@ -29,3 +29,7 @@ class Subscription2UserAdmin(admin.ModelAdmin):
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
     list_display=["id", "user", "role", "account_money"]
+
+@admin.register(Poster)
+class PosterAdmin(admin.ModelAdmin):
+    list_display=["id", "image", "movie", "is_main"]

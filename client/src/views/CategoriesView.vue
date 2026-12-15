@@ -44,23 +44,7 @@ async function onCategoryUpdate() {
 
 <template>
     <div class="container-fluid p-2">
-        <b>Список категорий:</b> <br>
-        <div v-for="category in categoryList" class="category-item">
-            <div>
-                <b>{{ category.title }}</b> <br>
-            </div>
-            <div class="buttons">
-                <button class="btn btn-primary m-1" @click="onCategoryEdit(category)" data-bs-toggle="modal"
-                    data-bs-target="#editCategoryModal">
-                    <i class="bi bi-pen-fill"></i>
-                </button>
-                <button class="btn btn-danger m-2" @click="onRemoveClick(category)">
-                    <i class="bi bi-x"></i>
-                </button>
-            </div>
-        </div>
-
-        <b>Добавление категории</b> <br>
+        <h3>Добавление категории</h3>
         <div class="container-fluid py-2 border rounded">
             <form @submit.prevent.stop="onCategoryAdd">
                 <div class="row">
@@ -78,6 +62,21 @@ async function onCategoryUpdate() {
                     </div>
                 </div>
             </form>
+        </div>
+        <h3>Список категорий:</h3>
+        <div v-for="category in categoryList" class="category-item">
+            <div>
+                <b>{{ category.title }}</b> <br>
+            </div>
+            <div class="buttons">
+                <button class="btn btn-primary m-1" @click="onCategoryEdit(category)" data-bs-toggle="modal"
+                    data-bs-target="#editCategoryModal">
+                    <i class="bi bi-pen-fill"></i>
+                </button>
+                <button class="btn btn-danger m-2" @click="onRemoveClick(category)">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
         </div>
 
         <div class="modal fade" id="editCategoryModal">

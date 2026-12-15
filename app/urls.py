@@ -19,18 +19,19 @@ from django.urls import path, include
 from cinema import views
 
 from rest_framework.routers import DefaultRouter
-from cinema.api import Category2MovieViewset, CategoryViewset, MovieViewset, Sub2CatViewset, Subscription2UserViewset, SubscriptionViewset, UserProfileViewset
+from cinema.api import Category2MovieViewset, CategoryViewset, MovieViewset, PosterViewSet, Sub2CatViewset, Subscription2UserViewset, SubscriptionViewset, UserProfileViewset
 from django.conf.urls.static import static
 from django.conf import settings
 
 router = DefaultRouter()
 router.register("movies", MovieViewset, basename="movies")
+router.register("posters", PosterViewSet, basename="posters")
 router.register("movie-categories", Category2MovieViewset, basename="movie-categories")
+router.register("categories", CategoryViewset, basename="categories")
 router.register("user-profiles", UserProfileViewset, basename="user-profiles")
 router.register("subscriptions", SubscriptionViewset, basename="subscriptions")
 router.register("user-subscriptions", Subscription2UserViewset, basename="user-subscriptions")
 router.register("subscription-categories", Sub2CatViewset, basename="subscription-types")
-router.register("categories", CategoryViewset, basename="categories")
 
 urlpatterns = [
     path('view-test/', views.ShowMoviesView.as_view()),

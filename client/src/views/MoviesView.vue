@@ -15,54 +15,84 @@
         const r = await axios.get("/api/categories/");
         categoryList.value = r.data;
     }
+
     const categoryById = computed(() => {
         return _.keyBy(categoryList.value, x => x.id);
     })
 
-    const movieCats = ref([]);
+    const movieCats = ref({});
     async function fetchMovieCats() {
         const r = await axios.get("/api/movie-categories/");
         movieCats.value = _.groupBy(r.data, x => x.movie);
+    }
+
+    const moviePosters = ref({});
+    async function fetchMoviePosters() {
+        const r = await axios.get("/api/posters/");
+        moviePosters.value = _.groupBy(r.data, x => x.movie);
     }
 
     onBeforeMount(async () => {
         await fetchMovies();
         await fetchCategories();
         await fetchMovieCats();
+        await fetchMoviePosters();
         axios.defaults.headers.common['X-CSRFToken'] = Cookies.get('csrftoken');
     })
 
-    const movieToAdd = ref([]);
+    const movieToAdd = ref({});
     const selectCategoryIds = ref([]);
-    const moviePoster = ref();
+
+    const selectPosterIndex = ref(0);
+    const moviePostersToAdd = ref([]);
     async function onMovieToAdd() {
-        const formData = new FormData();
-
-        formData.append('poster', moviePoster.value.files[0]);
-        formData.set('title', movieToAdd.value.title);
-        formData.set('description', movieToAdd.value.description);
-        formData.set('duration', movieToAdd.value.duration);
-
-        const movie = await axios.post("/api/movies/", formData, {
-            headers: {
-                'Content-Type': 'multipart/form-data'
-            }
+        const movie = await axios.post("/api/movies/", {
+            ...movieToAdd.value
         });
 
-        const requests = selectCategoryIds.value.map(cat => {
+        const categoryRequests = selectCategoryIds.value.map(cat => {
             axios.post("/api/movie-categories/", {
                 movie: movie.data.id,
                 category: cat
             })
         })
-        await Promise.all(requests);
+
+        const posterRequests = moviePostersToAdd.value.map((p, index) => {
+            const formData = new FormData();
+            formData.append("image", p.image);
+            formData.set("movie", movie.data.id);
+            formData.set("is_main", index === selectPosterIndex.value ? true : false);
+            axios.post("/api/posters/", formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data'
+                }
+            });
+        });
+        await Promise.all([...categoryRequests, ...posterRequests]);
         await fetchMovies();
         await fetchMovieCats();
+        await fetchMoviePosters();
     }
 
-    const moviePosterUrl = ref();
-    async function moviePosterChange() {
-        moviePosterUrl.value = URL.createObjectURL(moviePoster.value.files[0]);
+    function moviePosterChange(event) {
+        const newFiles = [...event.target.files];
+        for (var file of newFiles) {
+            const isDuplicate = moviePostersToAdd.value.some(x =>
+                x.image.name === file.name && x.image.size === file.size
+            )
+            if (isDuplicate) continue;
+
+            moviePostersToAdd.value.push({
+                image: file,
+                is_main: false,
+                posterUrl: URL.createObjectURL(file)
+            });
+        };
+    }
+
+    function moviePosterRemove(poster) {
+        const posterIndexToRemove = moviePostersToAdd.value.indexOf(poster);
+        moviePostersToAdd.value.splice(posterIndexToRemove, 1);
     }
 
     async function onRemoveClick(movie) {
@@ -73,64 +103,126 @@
     const movieToEdit = ref({});
     const checkedCategories = ref([]);
     const categoriesToEdit = ref([]);
+    const existingPosters = ref([]);
+    const newPostersToEdit = ref([]);
+    const mainPosterIndexToEdit = ref(0);
     const moviePosterToEdit = ref();
-    const moviePosterUrlToEdit = ref();
+    /**
+     * Получаем данные о фильме по нажатию по кнопки edit
+     * @param movie
+     */
     async function onMovieEditClick(movie) {
         movieToEdit.value = { ...movie };
-        moviePosterUrlToEdit.value = movie.poster;
         categoriesToEdit.value = movieCats.value[movie.id] || [];
         checkedCategories.value = categoriesToEdit.value.map(x => x.category);
+
+        existingPosters.value = moviePosters.value[movie.id] || [];
+        newPostersToEdit.value = [];
+
+        const mainIdx = existingPosters.value.findIndex(p => p.is_main);
+        mainPosterIndexToEdit.value = mainIdx >= 0 ? mainIdx : 0;
     }
 
-    async function moviePosterEditChanged() {
-        moviePosterUrlToEdit.value = URL.createObjectURL(moviePosterToEdit.value.files[0]);
+    function removeNewPoster(index) {
+        newPostersToEdit.value.splice(index, 1);
+        if (mainPosterIndexToEdit.value === existingPosters.value.length + index) {
+            mainPosterIndexToEdit.value = 0;
+        }
     }
 
-    const moviePosterToView = ref();
-    async function onPosterViewClick(poster) {
-        moviePosterToView.value = poster;
+    async function removeExistingPoster(poster, index) {
+        await axios.delete(`/api/posters/${poster.id}/`);
+        existingPosters.value.splice(index, 1);
+        if (mainPosterIndexToEdit.value === index) {
+            mainPosterIndexToEdit.value = 0;
+        }
+    }
+
+    async function moviePosterEditChanged(event) {
+        const newFiles = [...event.target.files];
+
+        for (var file of newFiles) {
+            const isDuplicate = newPostersToEdit.value.some(
+                x => x.image.name === file.name && x.image.size === file.size
+            );
+            if (isDuplicate) continue;
+
+            newPostersToEdit.value.push({
+                image: file,
+                posterUrl: URL.createObjectURL(file)
+            });
+        }
+    }
+
+    const moviePostersToView = ref();
+    function onPosterViewClick(movieId) {
+        moviePostersToView.value = moviePosters.value[movieId];
     }
 
     async function onUpdateMovie() {
-        const formData = new FormData();
+        const movieData = new FormData();
+        movieData.set('title', movieToEdit.value.title);
+        movieData.set('description', movieToEdit.value.description);
+        movieData.set('duration', movieToEdit.value.duration);
 
-        if (moviePosterToEdit.value.files > 0) {
-            formData.append('poster', moviePosterToEdit.value.files[0]);
-        }
-
-        formData.set('title', movieToEdit.value.title);
-        formData.set('description', movieToEdit.value.description);
-        formData.set('duration', movieToEdit.value.duration);
-
-        const r = await axios.put(`/api/movies/${movieToEdit.value.id}/`, formData, {
-            headers: {
-                'Content-Type': 'multipart/form-data'
-            }
+        await axios.put(`/api/movies/${movieToEdit.value.id}/`, movieData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
         });
-        // console.log(r.data);
 
         const oldLinks = categoriesToEdit.value;
-        const oldCatIds = oldLinks.map(link => link.category);
+        const oldCatIds = oldLinks.map(l => l.category);
         const newCatIds = checkedCategories.value;
 
         const idsToDelete = oldCatIds.filter(id => !newCatIds.includes(id));
         const idsToAdd = newCatIds.filter(id => !oldCatIds.includes(id));
 
-        const deleteRequests = oldLinks
+        const deleteCatRequests = oldLinks
             .filter(link => idsToDelete.includes(link.category))
             .map(link => axios.delete(`/api/movie-categories/${link.id}/`));
 
-        const addRequests = idsToAdd.map(catId =>
-            axios.post("/api/movie-categories/", {
+        const addCatRequests = idsToAdd.map(catId =>
+            axios.post('/api/movie-categories/', {
                 movie: movieToEdit.value.id,
                 category: catId
             })
         );
 
-        await Promise.all([...deleteRequests, ...addRequests]);
+        await Promise.all([...deleteCatRequests, ...addCatRequests]);
+
+        const addPosterRequests = newPostersToEdit.value.map((p, index) => {
+            const fd = new FormData();
+            fd.append('image', p.image);
+            fd.set('movie', movieToEdit.value.id);
+
+            const globalIndex = existingPosters.value.length + index;
+            const isMain = globalIndex === mainPosterIndexToEdit.value;
+            fd.set('is_main', isMain ? 'true' : 'false');
+
+            return axios.post('/api/posters/', fd, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+        });
+
+        await Promise.all(addPosterRequests);
+
+        const mainIdx = mainPosterIndexToEdit.value;
+        const isMainFromExisting = mainIdx < existingPosters.value.length;
+        const mainPosterId = isMainFromExisting ? existingPosters.value[mainIdx].id : null;
+
+        const updatePosterRequests = existingPosters.value.map(p => {
+            const fd = new FormData();
+            fd.set('movie', movieToEdit.value.id);
+            fd.set('is_main', p.id === mainPosterId ? 'true' : 'false');
+            return axios.put(`/api/posters/${p.id}/`, fd, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+        });
+
+        await Promise.all(updatePosterRequests);
 
         await fetchMovies();
         await fetchMovieCats();
+        await fetchMoviePosters();
     }
 
 </script>
@@ -165,6 +257,7 @@
                 </div>
                 <div class="row mt-2 justify-content-between">
                     <div class="col-auto">
+                        <h3>Категории</h3>
                         <div class="form-check">
                             <div v-for="category in categoryList" :key="category.id">
                                 <input class="form-check-input" type="checkbox" :value="category.id"
@@ -175,10 +268,27 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col align-self-end pt-2">
-                        <input type="file" class="form-control" ref="moviePoster" @change="moviePosterChange">
-                        <div v-show="moviePosterUrl" class="d-flex justify-content-center">
-                            <img v-bind:src="moviePosterUrl" class="rounded mt-2" width="50%" />
+                    <div class="col">
+                        <h3>Постеры</h3>
+                        <input type="file" multiple class="form-control" accept="image/png, image/jpeg"
+                            @change="moviePosterChange" />
+                        <div v-for="(poster, index) in moviePostersToAdd" :key="index"
+                            class="movie-item align-items-center mt-2">
+                            <div class="col-auto">
+                                <img :src="poster.posterUrl" alt="poster" width="30%" class="rounded" />
+                            </div>
+                            <div class="buttons">
+                                <button class="btn btn-danger m-2" @click="moviePosterRemove(poster)">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                                <div class="form-check ms-3">
+                                    <input class="form-check-input" type="radio" :value="index"
+                                        v-model="selectPosterIndex">
+                                    <label class="form-check-label">
+                                        Сделать основным
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <div class="col-auto align-self-end pt-2">
@@ -195,8 +305,12 @@
                     <b>{{ movie.title }}</b> <br>
                     <div class="subtitle">
                         <b>Постер: </b> <br>
-                        <div class="col-auto" style="cursor: pointer; border: 1px;" v-show="movie.poster" data-bs-toggle="modal" data-bs-target="#viewPosterModal" @click="onPosterViewClick(movie.poster)">
-                            <img v-bind:src="movie.poster" width="30%" alt="poster">
+                        <div v-for="poster in moviePosters[movie.id]">
+                            <div class="col" v-show="poster.is_main">
+                                <img data-bs-toggle="modal" data-bs-target="#viewPosterModal"
+                                    @click="onPosterViewClick(movie.id)" style="cursor: pointer;"
+                                    v-bind:src="poster.image" class="rounded" width="30%" alt="poster" />
+                            </div>
                         </div>
                         <b>Описание: </b> {{ movie.description }} <br>
                         <b>Длительность: </b> {{ movie.duration }} <br>
@@ -251,25 +365,46 @@
                                         <label>Длительность</label>
                                     </div>
                                 </div>
+                            </div>
+
+                            <div class="row mt-2">
                                 <div class="col">
-                                    <input type="file" class="form-control" ref="moviePosterToEdit"
-                                        @change="moviePosterEditChanged">
-                                    <div class="d-flex justify-content-center">
-                                        <img :src="moviePosterUrlToEdit" class="rounded mt-2" width="50%" />
-                                    </div>
+                                    <label>Добавить постеры</label>
+                                    <input type="file" multiple class="form-control" accept="image/png, image/jpeg"
+                                        @change="moviePosterEditChanged" />
                                 </div>
                             </div>
-                            <div class="row">
-                                <div class="col">
-                                    <div class="form-check">
-                                        <div v-for="category in categoryList" :key="category.id">
-                                            <input class="form-check-input" type="checkbox" :value="category.id"
-                                                v-model="checkedCategories">
-                                            <label class="form-check-label">
-                                                {{ category.title }}
-                                            </label>
-                                        </div>
+
+                            <div v-for="(poster, index) in existingPosters" :key="poster.id"
+                                class="movie-item align-items-center mt-2">
+                                <div class="col-auto">
+                                    <img :src="poster.image" alt="poster" width="80" class="rounded" />
+                                </div>
+                                <div class="buttons">
+                                    <div class="form-check ms-3">
+                                        <input class="form-check-input" type="radio" :value="index"
+                                            v-model="mainPosterIndexToEdit">
+                                        <label class="form-check-label">Сделать основным</label>
                                     </div>
+                                    <button class="btn btn-danger m-2" @click="removeExistingPoster(poster, index)">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div v-for="(poster, index) in newPostersToEdit" :key="'new' + index"
+                                class="movie-item align-items-center mt-2">
+                                <div class="col-auto">
+                                    <img :src="poster.posterUrl" alt="poster" width="80" class="rounded" />
+                                </div>
+                                <div class="buttons">
+                                    <div class="form-check ms-3">
+                                        <input class="form-check-input" type="radio"
+                                            :value="existingPosters.length + index" v-model="mainPosterIndexToEdit">
+                                        <label class="form-check-label">Сделать основным</label>
+                                    </div>
+                                    <button class="btn btn-danger m-2" @click="removeNewPoster(index)">
+                                        <i class="bi bi-x"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -293,7 +428,22 @@
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body">
-                            <img v-bind:src="moviePosterToView" width="100%" alt="poster">
+                            <div id="carouselPosters" class="carousel slide">
+                                <div class="carousel-inner">
+                                    <div v-for="poster in moviePostersToView" :key="poster.id" class="carousel-item"
+                                        :class="{ active: poster.is_main }">
+                                        <img :src="poster.image" style="width: 100%;" alt="poster">
+                                    </div>
+                                </div>
+                                <button class="carousel-control-prev" type="button" data-bs-target="#carouselPosters"
+                                    data-bs-slide="prev">
+                                    <span class="carousel-control-prev-icon"></span>
+                                </button>
+                                <button class="carousel-control-next" type="button" data-bs-target="#carouselPosters"
+                                    data-bs-slide="next">
+                                    <span class="carousel-control-next-icon"></span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -313,7 +463,9 @@
 }
 
 .buttons {
-    justify-self: end;
+    display: flex;
+    align-items: center;
+    justify-content: end;
 }
 
 .subtitle {

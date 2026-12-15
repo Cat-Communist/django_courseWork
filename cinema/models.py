@@ -8,7 +8,6 @@ class Movie(models.Model):
     title = models.TextField(null=True, verbose_name="Название")
     duration = models.DurationField(null=True, verbose_name="Длительность")
     description = models.TextField(null=True, verbose_name="Описание")
-    poster = models.ImageField(null=True, upload_to="movie-posters", verbose_name="Постер фильма")
 
     def __str__(self) -> str:
         return self.title
@@ -17,9 +16,18 @@ class Movie(models.Model):
         verbose_name = "Фильм"
         verbose_name_plural = "Фильмы"
 
+class Poster(models.Model):
+    image = models.ImageField(null=True, upload_to="movie-posters", verbose_name="Постер фильма")
+    movie = models.ForeignKey("Movie", null=True, on_delete=models.CASCADE, verbose_name="Фильм")    
+    is_main = models.BooleanField(default=False, verbose_name="Главный")
+
+    class Meta:
+        verbose_name = "Постер"
+        verbose_name_plural = "Постеры"
+
 class Category2Movie(models.Model):
-    movie = models.ForeignKey("Movie", on_delete=models.CASCADE, null=True, verbose_name="Фильм", related_name="categories")
-    category = models.ForeignKey("Category", on_delete=models.CASCADE, null=True, verbose_name="Категория подписки", related_name="movies")
+    movie = models.ForeignKey("Movie", on_delete=models.CASCADE, null=True, verbose_name="Фильм")
+    category = models.ForeignKey("Category", on_delete=models.CASCADE, null=True, verbose_name="Категория подписки")
 
     def __str__(self) -> str:
         return self.movie.__str__() + ": " + self.category.__str__()

@@ -98,32 +98,9 @@ async function onSubscriptionUpdate() {
 
 <template>
     <div class="container-fluid p-2">
-        {{ categ }}
-        <div v-for="subscription in subscriptionList" class="subscription-item">
-            <div>
-                <b>{{ subscription.title }}</b> <br>
-                <div class="subtitle">
-                    <b>Стоимость:</b> {{ subscription.price }} ₽ <br>
-                    <b>Длительность: </b> {{ subscription.duration }} дней <br>
-                    <b>Категории: </b>
-                    <div v-for="subscriptionCat in subscriptionCatList[subscription.id]">
-                        {{ categoryListById[subscriptionCat.category].title }}
-                    </div>
-                </div>
-            </div>
-            <div class="buttons">
-                <button class="btn btn-primary m-1" data-bs-toggle="modal" data-bs-target="#editSubscriptionModal"
-                    @click="onSubscriptionEdit(subscription)">
-                    <i class="bi bi-pen-fill"></i>
-                </button>
-                <button class="btn btn-danger m-2" @click="onRemoveClick(subscription)">
-                    <i class="bi bi-x"></i>
-                </button>
-            </div>
-        </div>
 
-        <b>Добавление подписки</b> <br>
-        <!-- обработчик отправки формы -->
+
+        <h3>Добавление подписки</h3>
         <form @submit.prevent.stop="onCreateClick">
             <div class="container-fluid py-2 border rounded">
                 <div class="row">
@@ -169,6 +146,30 @@ async function onSubscriptionUpdate() {
                 </div>
             </div>
         </form>
+
+        <h3>Список подписок</h3>
+        <div v-for="subscription in subscriptionList" class="subscription-item">
+            <div>
+                <b>{{ subscription.title }}</b> <br>
+                <div class="subtitle">
+                    <b>Стоимость:</b> {{ subscription.price }} ₽ <br>
+                    <b>Длительность: </b> {{ subscription.duration }} дней <br>
+                    <b>Категории: </b>
+                    <div v-for="subscriptionCat in subscriptionCatList[subscription.id]">
+                        {{ categoryListById[subscriptionCat.category].title }}
+                    </div>
+                </div>
+            </div>
+            <div class="buttons">
+                <button class="btn btn-primary m-1" data-bs-toggle="modal" data-bs-target="#editSubscriptionModal"
+                    @click="onSubscriptionEdit(subscription)">
+                    <i class="bi bi-pen-fill"></i>
+                </button>
+                <button class="btn btn-danger m-2" @click="onRemoveClick(subscription)">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+        </div>
 
         <div class="modal fade" id="editSubscriptionModal">
             <div class="modal-dialog">

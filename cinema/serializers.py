@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 
 from rest_framework import serializers
-from cinema.models import Category, Category2Movie, Movie, Subscription, Subscription2Category, Subscription2User, UserProfile
+from cinema.models import Category, Category2Movie, Movie, Poster, Subscription, Subscription2Category, Subscription2User, UserProfile
 
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
@@ -26,6 +26,11 @@ class Sub2CatSerializer(serializers.ModelSerializer):
 class MovieSerializer(serializers.ModelSerializer):    
     class Meta:
         model = Movie
+        fields = "__all__"
+
+class PosterSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Poster
         fields = "__all__"
 
 class Category2MovieSerializer(serializers.ModelSerializer):

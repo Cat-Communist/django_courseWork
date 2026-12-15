@@ -1,8 +1,8 @@
 from rest_framework.viewsets import GenericViewSet
 from rest_framework import mixins
 
-from cinema.models import Category, Category2Movie, Movie, Subscription, Subscription2Category, Subscription2User, UserProfile
-from cinema.serializers import Category2MovieSerializer, CategorySerializer, MovieSerializer, Sub2CatSerializer, Subscription2UserSerializer, SubscriptionSerializer, UserProfileSerializer
+from cinema.models import Category, Category2Movie, Movie, Poster, Subscription, Subscription2Category, Subscription2User, UserProfile
+from cinema.serializers import Category2MovieSerializer, CategorySerializer, MovieSerializer, PosterSerializer, Sub2CatSerializer, Subscription2UserSerializer, SubscriptionSerializer, UserProfileSerializer
 
 class Subscription2UserViewset(
     mixins.ListModelMixin, 
@@ -25,6 +25,17 @@ class MovieViewset(
     queryset = Movie.objects.all()
     serializer_class = MovieSerializer
 
+class PosterViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    mixins.RetrieveModelMixin,
+    GenericViewSet
+):
+    queryset = Poster.objects.all()
+    serializer_class = PosterSerializer
+    
 class Category2MovieViewset(
     mixins.ListModelMixin, 
     mixins.RetrieveModelMixin,
